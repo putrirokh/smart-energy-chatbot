@@ -1,6 +1,6 @@
-module a21hc3NpZ25tZW50
+module smartenergy
 
-go 1.18
+go 1.22
 
 require (
 	github.com/joho/godotenv v1.5.1
