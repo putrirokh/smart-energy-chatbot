@@ -3,6 +3,7 @@ package chat
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -115,6 +116,24 @@ func TestServer(t *testing.T) {
 		defer resp.Body.Close()
 		if resp.StatusCode != http.StatusNotFound {
 			t.Errorf("status = %d, expected 404", resp.StatusCode)
+		}
+	})
+
+	t.Run("root serves the chat page", func(t *testing.T) {
+		resp, err := http.Get(srv.URL + "/")
+		if err != nil {
+			t.Fatalf("GET / error = %v", err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Errorf("status = %d, expected 200", resp.StatusCode)
+		}
+		body, err := io.ReadAll(resp.Body)
+		if err != nil {
+			t.Fatalf("read body error = %v", err)
+		}
+		if !strings.Contains(string(body), "Smart Home Energy Assistant") {
+			t.Errorf("page does not contain the title:\n%s", string(body))
 		}
 	})
 }

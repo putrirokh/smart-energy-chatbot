@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Home Energy Assistant</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>&#9889; Smart Home Energy Assistant</h1>
+    <p>Ask anything about the loaded energy data.</p>
+  </header>
+
+  <div id="chat" class="chat" aria-live="polite"></div>
+
+  <div class="chips">
+    <button class="chip" type="button">How much energy does the TV use in total?</button>
+    <button class="chip" type="button">What is the energy consumption of the Refrigerator?</button>
+    <button class="chip" type="button">Which appliance uses the most energy?</button>
+  </div>
+
+  <form id="form">
+    <input id="question" type="text" placeholder="Ask about the energy data&hellip;" autocomplete="off">
+    <button id="send" type="submit">Send</button>
+  </form>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

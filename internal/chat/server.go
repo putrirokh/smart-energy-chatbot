@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"smartenergy/internal/ai"
+	"smartenergy/internal/web"
 )
 
 // Server serves the web chat UI and its JSON API.
@@ -24,6 +25,14 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", s.handleHealth)
 	mux.HandleFunc("POST /api/chat", s.handleChat)
+	// Register the wrong method explicitly: without this, GET /api/chat
+	// would fall through to the static file handler below and return 404
+	// instead of 405, because "/" matches every path.
+	mux.HandleFunc("GET /api/chat", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Allow", http.MethodPost)
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed, use POST"})
+	})
+	mux.Handle("/", web.Handler())
 	return mux
 }
 
