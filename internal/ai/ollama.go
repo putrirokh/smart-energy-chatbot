@@ -55,13 +55,25 @@ func NewOllamaClientFromEnv() *OllamaClient {
 // Ask sends the table and the question to the chat model and returns its
 // answer text.
 func (c *OllamaClient) Ask(table map[string][]string, query string) (string, error) {
+	return c.chat(BuildMessages(table, query))
+}
+
+// Generate sends a plain prompt to the chat model and returns its
+// response text.
+func (c *OllamaClient) Generate(prompt string) (string, error) {
+	return c.chat([]chatMessage{{Role: "user", Content: prompt}})
+}
+
+// chat sends a list of messages to the model and returns the answer
+// text of the first choice.
+func (c *OllamaClient) chat(messages []chatMessage) (string, error) {
 	payload := struct {
 		Model    string        `json:"model"`
 		Messages []chatMessage `json:"messages"`
 		Stream   bool          `json:"stream"`
 	}{
 		Model:    c.Model,
-		Messages: BuildMessages(table, query),
+		Messages: messages,
 		Stream:   false,
 	}
 
