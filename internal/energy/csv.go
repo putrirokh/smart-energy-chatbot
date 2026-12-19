@@ -17,6 +17,15 @@ func CsvToSlice(csvData string) (map[string][]string, error) {
 		return nil, err
 	}
 
+	// Guard against inputs that would otherwise crash or produce a
+	// useless empty table.
+	if len(records) == 0 {
+		return nil, fmt.Errorf("CSV input is empty: no header row found")
+	}
+	if len(records) == 1 {
+		return nil, fmt.Errorf("CSV has a header but no data rows")
+	}
+
 	result := make(map[string][]string)
 	headers := records[0]
 

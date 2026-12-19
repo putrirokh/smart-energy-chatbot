@@ -28,6 +28,21 @@ func TestCsvToSlice(t *testing.T) {
 				"header4": {"value4"},
 			},
 		},
+		{
+			name:    "empty input returns error, not panic",
+			input:   "",
+			wantErr: true,
+		},
+		{
+			name:    "header only returns error",
+			input:   "header1,header2",
+			wantErr: true,
+		},
+		{
+			name:    "ragged row returns error",
+			input:   "header1,header2\nvalue1",
+			wantErr: true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -35,6 +50,12 @@ func TestCsvToSlice(t *testing.T) {
 			got, err := CsvToSlice(tt.input)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("CsvToSlice() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if tt.wantErr {
+				if got != nil {
+					t.Errorf("CsvToSlice() = %v with error, expected nil result", got)
+				}
+				return
 			}
 			if !reflect.DeepEqual(got, tt.expected) {
 				t.Errorf("CsvToSlice() = %v, expected %v", got, tt.expected)
