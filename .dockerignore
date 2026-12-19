@@ -1,0 +1,5 @@
+.env
+.git
+dist/
+*.exe
+docs/
