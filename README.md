@@ -1,5 +1,7 @@
 # ⚡ Smart Home Energy Assistant
 
+[![CI](https://github.com/putrirokh/smart-energy-chatbot/actions/workflows/ci.yml/badge.svg)](https://github.com/putrirokh/smart-energy-chatbot/actions/workflows/ci.yml)
+
 A chatbot that answers questions about smart-home energy data — in your terminal or browser — powered by a **local LLM** running through [Ollama](https://ollama.com). Ask things like *"How much energy does the TV use in total?"* and get answers that cite the exact table rows they came from, plus energy-saving tips grounded in statistics computed from the data.
 
 ![Web chat demo](docs/screenshots/03-recommendations.png)
