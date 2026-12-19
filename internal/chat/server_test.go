@@ -137,3 +137,44 @@ func TestServer(t *testing.T) {
 		}
 	})
 }
+
+func TestServerHistory(t *testing.T) {
+	client := &fakeClient{answer: "4.0 kWh"}
+	srv := httptest.NewServer(NewServer(client, nil).Handler())
+	defer srv.Close()
+
+	ask := func(q string) {
+		resp, err := http.Post(srv.URL+"/api/chat", "application/json",
+			strings.NewReader(`{"question":"`+q+`"}`))
+		if err != nil {
+			t.Fatalf("POST error = %v", err)
+		}
+		resp.Body.Close()
+	}
+
+	ask("first question")
+	ask("second question")
+
+	resp, err := http.Get(srv.URL + "/api/history")
+	if err != nil {
+		t.Fatalf("GET /api/history error = %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Errorf("status = %d, expected 200", resp.StatusCode)
+	}
+
+	var history []QA
+	if err := json.NewDecoder(resp.Body).Decode(&history); err != nil {
+		t.Fatalf("decode error = %v", err)
+	}
+	if len(history) != 2 {
+		t.Fatalf("history length = %d, expected 2", len(history))
+	}
+	if history[0].Question != "first question" || history[1].Question != "second question" {
+		t.Errorf("history = %+v, expected the two exchanges in order", history)
+	}
+	if history[0].Answer != "4.0 kWh" {
+		t.Errorf("answer = %q", history[0].Answer)
+	}
+}

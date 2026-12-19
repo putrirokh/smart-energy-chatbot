@@ -56,3 +56,20 @@ form.addEventListener("submit", (e) => {
 document.querySelectorAll(".chip").forEach((chip) => {
   chip.addEventListener("click", () => ask(chip.textContent));
 });
+
+async function loadHistory() {
+  try {
+    const res = await fetch("/api/history");
+    const history = await res.json();
+    if (Array.isArray(history)) {
+      history.forEach((qa) => {
+        bubble(qa.question, "user");
+        bubble(qa.answer || "I could not find that in the data.", "ai");
+      });
+    }
+  } catch {
+    // Starting without history is fine.
+  }
+}
+
+loadHistory();

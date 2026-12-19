@@ -4,20 +4,33 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"sync"
 
 	"smartenergy/internal/ai"
 	"smartenergy/internal/web"
 )
 
+// QA is one question-answer exchange.
+type QA struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+}
+
+// maxHistory bounds how many exchanges the server keeps in memory.
+const maxHistory = 50
+
 // Server serves the web chat UI and its JSON API.
 type Server struct {
 	asker ai.AskClient
 	table map[string][]string
+
+	mu      sync.Mutex
+	history []QA
 }
 
 // NewServer creates a Server that answers questions about table.
 func NewServer(asker ai.AskClient, table map[string][]string) *Server {
-	return &Server{asker: asker, table: table}
+	return &Server{asker: asker, table: table, history: []QA{}}
 }
 
 // Handler returns the HTTP handler with all routes mounted.
@@ -25,6 +38,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", s.handleHealth)
 	mux.HandleFunc("POST /api/chat", s.handleChat)
+	mux.HandleFunc("GET /api/history", s.handleHistory)
 	// Register the wrong method explicitly: without this, GET /api/chat
 	// would fall through to the static file handler below and return 404
 	// instead of 405, because "/" matches every path.
@@ -61,7 +75,20 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	s.mu.Lock()
+	s.history = append(s.history, QA{Question: question, Answer: answer})
+	if len(s.history) > maxHistory {
+		s.history = s.history[len(s.history)-maxHistory:]
+	}
+	s.mu.Unlock()
+
 	writeJSON(w, http.StatusOK, map[string]string{"answer": answer})
+}
+
+func (s *Server) handleHistory(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	writeJSON(w, http.StatusOK, s.history)
 }
 
 // writeJSON writes v as a JSON response with the given status code.
