@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"smartenergy/internal/ai"
+	"smartenergy/internal/chat"
 	"smartenergy/internal/energy"
 
 	"github.com/joho/godotenv"
@@ -37,12 +38,10 @@ func main() {
 	}
 	fmt.Printf("Loaded %d data rows, %d columns from %s\n", rows, len(table), *dataPath)
 
-	// Ask the local AI model a demo question
+	// Start the interactive chat session
 	asker := ai.NewOllamaClientFromEnv()
-	answer, err := asker.Ask(table, "What is the energy consumption of the Refrigerator?")
-	if err != nil {
-		fmt.Println("Error asking the AI model:", err)
-		return
+	if err := chat.RunCLI(asker, table, os.Stdin, os.Stdout); err != nil {
+		fmt.Println("chat session error:", err)
+		os.Exit(1)
 	}
-	fmt.Println("AI:", answer)
 }
