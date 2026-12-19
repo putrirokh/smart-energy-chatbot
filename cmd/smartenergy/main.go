@@ -4,7 +4,6 @@ package main
 import (
 	"flag"
 	"fmt"
-	"net/http"
 	"os"
 
 	"smartenergy/internal/ai"
@@ -24,13 +23,6 @@ func main() {
 		return
 	}
 
-	// Get the Hugging Face token from the environment variable
-	token := os.Getenv("HUGGINGFACE_TOKEN")
-	if token == "" {
-		fmt.Println("HUGGINGFACE_TOKEN is not set in the .env file")
-		return
-	}
-
 	// Load the energy data from disk
 	table, err := energy.LoadEnergyCSV(*dataPath)
 	if err != nil {
@@ -45,17 +37,12 @@ func main() {
 	}
 	fmt.Printf("Loaded %d data rows, %d columns from %s\n", rows, len(table), *dataPath)
 
-	// Example usage of ConnectAIModel
-	client := &http.Client{}
-	connector := &ai.AIModelConnector{Client: client}
-	payload := ai.Inputs{
-		Table: table,
-		Query: "What is the energy consumption of the Refrigerator?",
-	}
-	response, err := connector.ConnectAIModel(payload, token)
+	// Ask the local AI model a demo question
+	asker := ai.NewOllamaClientFromEnv()
+	answer, err := asker.Ask(table, "What is the energy consumption of the Refrigerator?")
 	if err != nil {
-		fmt.Println("Error connecting to AI model:", err)
+		fmt.Println("Error asking the AI model:", err)
 		return
 	}
-	fmt.Println("Response:", response)
+	fmt.Println("AI:", answer)
 }
