@@ -20,11 +20,14 @@ func main() {
 	addr := flag.String("addr", ":8080", "address to listen on in -web mode")
 	flag.Parse()
 
-	// Load the environment variables from the .env file
-	err := godotenv.Load()
-	if err != nil {
-		fmt.Println("Error loading .env file")
-		return
+	// Load .env when present. Every setting has a default, so a missing
+	// file is fine — this also keeps the Docker image self-contained.
+	if err := godotenv.Load(); err != nil {
+		if os.IsNotExist(err) {
+			fmt.Println("note: no .env file - using default configuration")
+		} else {
+			fmt.Println("note: could not load .env:", err)
+		}
 	}
 
 	// Load the energy data from disk
