@@ -3,6 +3,8 @@ package energy
 
 import (
 	"encoding/csv"
+	"fmt"
+	"os"
 	"strings"
 )
 
@@ -29,4 +31,19 @@ func CsvToSlice(csvData string) (map[string][]string, error) {
 	}
 
 	return result, nil
+}
+
+// LoadEnergyCSV reads a CSV file from disk and parses it into a table.
+func LoadEnergyCSV(path string) (map[string][]string, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("could not read %q: %w", path, err)
+	}
+
+	table, err := CsvToSlice(string(data))
+	if err != nil {
+		return nil, fmt.Errorf("could not parse %q: %w", path, err)
+	}
+
+	return table, nil
 }

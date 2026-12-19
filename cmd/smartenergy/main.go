@@ -2,6 +2,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"net/http"
 	"os"
@@ -13,6 +14,9 @@ import (
 )
 
 func main() {
+	dataPath := flag.String("data", "data-series.csv", "path to the energy CSV file")
+	flag.Parse()
+
 	// Load the environment variables from the .env file
 	err := godotenv.Load()
 	if err != nil {
@@ -27,16 +31,19 @@ func main() {
 		return
 	}
 
-	// Example usage of CsvToSlice
-	csvData := `Date,Time,Appliance,Energy_Consumption,Room,Status
-2022-01-01,00:00,Refrigerator,1.2,Kitchen,On
-2022-01-01,01:00,Refrigerator,1.2,Kitchen,On`
-	table, err := energy.CsvToSlice(csvData)
+	// Load the energy data from disk
+	table, err := energy.LoadEnergyCSV(*dataPath)
 	if err != nil {
-		fmt.Println("Error converting CSV to slice:", err)
-		return
+		fmt.Println("Error loading energy data:", err)
+		os.Exit(1)
 	}
-	fmt.Println("Table:", table)
+
+	rows := 0
+	for _, column := range table {
+		rows = len(column)
+		break
+	}
+	fmt.Printf("Loaded %d data rows, %d columns from %s\n", rows, len(table), *dataPath)
 
 	// Example usage of ConnectAIModel
 	client := &http.Client{}
