@@ -14,3 +14,7 @@ dist/
 .claude/
 .idea/
 .vscode/
+
+# Personal documents (not part of the repo)
+*.docx
+Interview-Notes.md
