@@ -119,6 +119,7 @@ docs/                  original assignment brief, screenshots
 - **A BOM broke command matching.** Piped stdin on Windows can carry a UTF-8 BOM, which made `"tips"` arrive as `﻿tips` and fall through to the model as a question. I found it by dumping the actual HTTP request the app sent; the fix is one `TrimPrefix` plus a test.
 - **Go 1.22 routing subtlety.** After mounting the static file handler on `/`, `GET /api/chat` returned 404 instead of 405, because the catch-all shadowed the method-specific route — the wrong method has to be registered explicitly.
 - **Cold starts are real.** Ollama unloads models after roughly five idle minutes, so the first request pays model-load time; the client uses a generous timeout instead of failing.
+- **LLMs are stochastic by default.** The same question sometimes skipped a row and returned 3.2 instead of 4.0. Setting `temperature` to 0 made responses deterministic — same table and question, same answer, every time.
 
 ## License
 

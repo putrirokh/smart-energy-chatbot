@@ -73,13 +73,15 @@ func (c *OllamaClient) Generate(prompt string) (string, error) {
 // text of the first choice.
 func (c *OllamaClient) chat(messages []chatMessage) (string, error) {
 	payload := struct {
-		Model    string        `json:"model"`
-		Messages []chatMessage `json:"messages"`
-		Stream   bool          `json:"stream"`
+		Model       string        `json:"model"`
+		Messages    []chatMessage `json:"messages"`
+		Stream      bool          `json:"stream"`
+		Temperature float64       `json:"temperature"`
 	}{
-		Model:    c.Model,
-		Messages: messages,
-		Stream:   false,
+		Model:       c.Model,
+		Messages:    messages,
+		Stream:      false,
+		Temperature: 0, // deterministic answers: same table + question -> same response
 	}
 
 	data, err := json.Marshal(payload)
