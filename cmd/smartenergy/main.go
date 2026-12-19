@@ -4,6 +4,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"net/http"
 	"os"
 
 	"smartenergy/internal/ai"
@@ -15,6 +16,8 @@ import (
 
 func main() {
 	dataPath := flag.String("data", "data-series.csv", "path to the energy CSV file")
+	webMode := flag.Bool("web", false, "serve the web chat UI instead of the terminal")
+	addr := flag.String("addr", ":8080", "address to listen on in -web mode")
 	flag.Parse()
 
 	// Load the environment variables from the .env file
@@ -38,8 +41,19 @@ func main() {
 	}
 	fmt.Printf("Loaded %d data rows, %d columns from %s\n", rows, len(table), *dataPath)
 
-	// Start the interactive chat session
 	asker := ai.NewOllamaClientFromEnv()
+
+	if *webMode {
+		srv := chat.NewServer(asker, table)
+		fmt.Printf("Web chat listening on http://localhost%s\n", *addr)
+		if err := http.ListenAndServe(*addr, srv.Handler()); err != nil {
+			fmt.Println("server error:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	// Interactive chat session in the terminal
 	if err := chat.RunCLI(asker, table, os.Stdin, os.Stdout); err != nil {
 		fmt.Println("chat session error:", err)
 		os.Exit(1)
