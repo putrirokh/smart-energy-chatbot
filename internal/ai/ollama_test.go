@@ -1,11 +1,38 @@
 package ai
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 )
+
+func TestGenerateSendsSystemMessage(t *testing.T) {
+	var request string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		request = string(body)
+		w.Write([]byte(`{"choices":[{"message":{"content":"tip"}}]}`))
+	}))
+	defer server.Close()
+
+	client := &OllamaClient{BaseURL: server.URL, Model: "test-model", Client: server.Client()}
+
+	out, err := client.Generate("write energy-saving tips")
+	if err != nil {
+		t.Fatalf("Generate() error = %v", err)
+	}
+	if out != "tip" {
+		t.Errorf("Generate() = %q", out)
+	}
+	if !strings.Contains(request, `"role":"system"`) || !strings.Contains(request, `"content":"write energy-saving tips"`) {
+		t.Errorf("request does not carry the prompt as a system message:\n%s", request)
+	}
+	if !strings.Contains(request, `"role":"user"`) {
+		t.Errorf("request is missing the user confirmation:\n%s", request)
+	}
+}
 
 func TestBuildMessages(t *testing.T) {
 	table := map[string][]string{

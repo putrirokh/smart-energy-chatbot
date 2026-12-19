@@ -58,10 +58,15 @@ func (c *OllamaClient) Ask(table map[string][]string, query string) (string, err
 	return c.chat(BuildMessages(table, query))
 }
 
-// Generate sends a plain prompt to the chat model and returns its
-// response text.
+// Generate sends a plain instruction to the chat model and returns its
+// response text. The instruction goes into the system role and a short
+// confirmation into the user role: small local models follow
+// system-anchored instructions far more reliably.
 func (c *OllamaClient) Generate(prompt string) (string, error) {
-	return c.chat([]chatMessage{{Role: "user", Content: prompt}})
+	return c.chat([]chatMessage{
+		{Role: "system", Content: prompt},
+		{Role: "user", Content: "Please follow the instruction above."},
+	})
 }
 
 // chat sends a list of messages to the model and returns the answer

@@ -12,7 +12,7 @@ import (
 
 func TestServer(t *testing.T) {
 	client := &fakeClient{answer: "4.0 kWh (rows: 5)"}
-	srv := httptest.NewServer(NewServer(client, nil).Handler())
+	srv := httptest.NewServer(NewServer(client, client, nil).Handler())
 	defer srv.Close()
 
 	t.Run("health returns ok", func(t *testing.T) {
@@ -79,7 +79,7 @@ func TestServer(t *testing.T) {
 
 	t.Run("model error returns 502", func(t *testing.T) {
 		failing := &fakeClient{err: errors.New("ollama down")}
-		failingSrv := httptest.NewServer(NewServer(failing, nil).Handler())
+		failingSrv := httptest.NewServer(NewServer(failing, failing, nil).Handler())
 		defer failingSrv.Close()
 
 		resp, err := http.Post(failingSrv.URL+"/api/chat", "application/json", strings.NewReader(`{"question":"hi"}`))
@@ -140,7 +140,7 @@ func TestServer(t *testing.T) {
 
 func TestServerHistory(t *testing.T) {
 	client := &fakeClient{answer: "4.0 kWh"}
-	srv := httptest.NewServer(NewServer(client, nil).Handler())
+	srv := httptest.NewServer(NewServer(client, client, nil).Handler())
 	defer srv.Close()
 
 	ask := func(q string) {
@@ -177,4 +177,52 @@ func TestServerHistory(t *testing.T) {
 	if history[0].Answer != "4.0 kWh" {
 		t.Errorf("answer = %q", history[0].Answer)
 	}
+}
+
+func TestServerRecommend(t *testing.T) {
+	t.Run("recommend returns tips", func(t *testing.T) {
+		tipping := &fakeClient{tip: "Unplug the TV at night."}
+		table := map[string][]string{
+			"Appliance":          {"TV", "Fridge"},
+			"Energy_Consumption": {"0.8", "1.2"},
+		}
+		tipSrv := httptest.NewServer(NewServer(tipping, tipping, table).Handler())
+		defer tipSrv.Close()
+
+		resp, err := http.Post(tipSrv.URL+"/api/recommend", "application/json", nil)
+		if err != nil {
+			t.Fatalf("POST error = %v", err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Errorf("status = %d, expected 200", resp.StatusCode)
+		}
+		var body map[string]string
+		if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+			t.Fatalf("decode error = %v", err)
+		}
+		if body["tips"] != "Unplug the TV at night." {
+			t.Errorf("tips = %q", body["tips"])
+		}
+	})
+
+	t.Run("recommend without usable table returns 500", func(t *testing.T) {
+		empty := &fakeClient{tip: "unused"}
+		emptySrv := httptest.NewServer(NewServer(empty, empty, nil).Handler())
+		defer emptySrv.Close()
+
+		resp, err := http.Post(emptySrv.URL+"/api/recommend", "application/json", nil)
+		if err != nil {
+			t.Fatalf("POST error = %v", err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusInternalServerError {
+			t.Errorf("status = %d, expected 500", resp.StatusCode)
+		}
+		var body map[string]string
+		json.NewDecoder(resp.Body).Decode(&body)
+		if !strings.Contains(body["error"], "Appliance") {
+			t.Errorf("error = %q, expected it to mention the missing column", body["error"])
+		}
+	})
 }

@@ -53,8 +53,41 @@ form.addEventListener("submit", (e) => {
   ask(q);
 });
 
+async function recommend() {
+  if (busy) return;
+  busy = true;
+  sendBtn.disabled = true;
+
+  bubble("How can I save energy?", "user");
+  const thinking = bubble("AI is thinking…", "ai thinking");
+
+  try {
+    const res = await fetch("/api/recommend", { method: "POST" });
+    const data = await res.json();
+    thinking.remove();
+    if (res.ok && data.tips) {
+      bubble(data.tips, "ai");
+    } else {
+      bubble(data.error || "Something went wrong.", "ai error");
+    }
+  } catch (err) {
+    thinking.remove();
+    bubble("Could not reach the server. Is it running?", "ai error");
+  } finally {
+    busy = false;
+    sendBtn.disabled = false;
+    input.focus();
+  }
+}
+
 document.querySelectorAll(".chip").forEach((chip) => {
-  chip.addEventListener("click", () => ask(chip.textContent));
+  chip.addEventListener("click", () => {
+    if (chip.dataset.action === "recommend") {
+      recommend();
+    } else {
+      ask(chip.textContent);
+    }
+  });
 });
 
 async function loadHistory() {

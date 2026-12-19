@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"smartenergy/internal/ai"
+	"smartenergy/internal/energy"
 	"smartenergy/internal/web"
 )
 
@@ -21,16 +22,18 @@ const maxHistory = 50
 
 // Server serves the web chat UI and its JSON API.
 type Server struct {
-	asker ai.AskClient
-	table map[string][]string
+	asker       ai.AskClient
+	recommender ai.TipGenerator
+	table       map[string][]string
 
 	mu      sync.Mutex
 	history []QA
 }
 
-// NewServer creates a Server that answers questions about table.
-func NewServer(asker ai.AskClient, table map[string][]string) *Server {
-	return &Server{asker: asker, table: table, history: []QA{}}
+// NewServer creates a Server that answers questions about table and
+// produces recommendations via recommender.
+func NewServer(asker ai.AskClient, recommender ai.TipGenerator, table map[string][]string) *Server {
+	return &Server{asker: asker, recommender: recommender, table: table, history: []QA{}}
 }
 
 // Handler returns the HTTP handler with all routes mounted.
@@ -38,6 +41,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", s.handleHealth)
 	mux.HandleFunc("POST /api/chat", s.handleChat)
+	mux.HandleFunc("POST /api/recommend", s.handleRecommend)
 	mux.HandleFunc("GET /api/history", s.handleHistory)
 	// Register the wrong method explicitly: without this, GET /api/chat
 	// would fall through to the static file handler below and return 404
@@ -89,6 +93,22 @@ func (s *Server) handleHistory(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	writeJSON(w, http.StatusOK, s.history)
+}
+
+func (s *Server) handleRecommend(w http.ResponseWriter, r *http.Request) {
+	stats, err := energy.ComputeStats(s.table)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	tips, err := s.recommender.Generate(ai.BuildRecommendationPrompt(stats))
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]string{"tips": tips})
 }
 
 // writeJSON writes v as a JSON response with the given status code.

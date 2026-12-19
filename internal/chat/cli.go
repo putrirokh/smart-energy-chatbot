@@ -9,11 +9,13 @@ import (
 	"strings"
 
 	"smartenergy/internal/ai"
+	"smartenergy/internal/energy"
 )
 
 // welcome is printed once when a CLI session starts.
 const welcome = `Smart Home Energy Assistant
 Ask anything about the loaded energy data (e.g. "How much energy does the TV use in total?").
+Type tips for energy-saving recommendations.
 Type exit or quit to leave.
 `
 
@@ -22,7 +24,7 @@ Type exit or quit to leave.
 //
 // Input and output are injected so the loop can be tested without a
 // terminal.
-func RunCLI(client ai.AskClient, table map[string][]string, in io.Reader, out io.Writer) error {
+func RunCLI(asker ai.AskClient, recommender ai.TipGenerator, table map[string][]string, in io.Reader, out io.Writer) error {
 	fmt.Fprint(out, welcome)
 
 	scanner := bufio.NewScanner(in)
@@ -35,7 +37,10 @@ func RunCLI(client ai.AskClient, table map[string][]string, in io.Reader, out io
 			return scanner.Err()
 		}
 
-		question := strings.TrimSpace(scanner.Text())
+		// Strip a UTF-8 BOM first: piped or redirected input on Windows
+		// can carry one, and it would otherwise break command matching.
+		raw := strings.TrimPrefix(scanner.Text(), string(rune(0xFEFF)))
+		question := strings.TrimSpace(raw)
 		switch question {
 		case "":
 			// Ignore blank lines without calling the model.
@@ -43,9 +48,12 @@ func RunCLI(client ai.AskClient, table map[string][]string, in io.Reader, out io
 		case "exit", "quit":
 			fmt.Fprintln(out, "Goodbye!")
 			return nil
+		case "tips", "recommend":
+			printTips(recommender, table, out)
+			continue
 		}
 
-		answer, err := client.Ask(table, question)
+		answer, err := asker.Ask(table, question)
 		if err != nil {
 			fmt.Fprintf(out, "AI error: %v\n", err)
 			continue
@@ -57,4 +65,26 @@ func RunCLI(client ai.AskClient, table map[string][]string, in io.Reader, out io
 
 		fmt.Fprintf(out, "AI: %s\n", answer)
 	}
+}
+
+// printTips computes the energy statistics and asks the recommender for
+// tips, writing the result to out.
+func printTips(recommender ai.TipGenerator, table map[string][]string, out io.Writer) {
+	stats, err := energy.ComputeStats(table)
+	if err != nil {
+		fmt.Fprintf(out, "AI error: could not compute statistics: %v\n", err)
+		return
+	}
+
+	tips, err := recommender.Generate(ai.BuildRecommendationPrompt(stats))
+	if err != nil {
+		fmt.Fprintf(out, "AI error: %v\n", err)
+		return
+	}
+	if strings.TrimSpace(tips) == "" {
+		fmt.Fprintln(out, "AI: I could not come up with tips right now.")
+		return
+	}
+
+	fmt.Fprintf(out, "AI: %s\n", tips)
 }

@@ -44,7 +44,7 @@ func main() {
 	asker := ai.NewOllamaClientFromEnv()
 
 	if *webMode {
-		srv := chat.NewServer(asker, table)
+		srv := chat.NewServer(asker, asker, table)
 		fmt.Printf("Web chat listening on http://localhost%s\n", *addr)
 		if err := http.ListenAndServe(*addr, srv.Handler()); err != nil {
 			fmt.Println("server error:", err)
@@ -54,7 +54,7 @@ func main() {
 	}
 
 	// Interactive chat session in the terminal
-	if err := chat.RunCLI(asker, table, os.Stdin, os.Stdout); err != nil {
+	if err := chat.RunCLI(asker, asker, table, os.Stdin, os.Stdout); err != nil {
 		fmt.Println("chat session error:", err)
 		os.Exit(1)
 	}
